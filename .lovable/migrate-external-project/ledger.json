@@ -1,0 +1,111 @@
+{
+  "source": "github",
+  "repository": "https://github.com/gnagnetti/Rostov226",
+  "capabilities": [
+    {
+      "capability": "code",
+      "source": "React 19 + Vite + Tailwind v4 SPA (src/App.tsx, 14 components, 3 utils, types, initialData)",
+      "outcome": "migrate",
+      "status": "verified",
+      "next_action": "None"
+    },
+    {
+      "capability": "public_assets",
+      "source": "public/static/* and public/assets/* (FW26 orders, multilingual catalog, sell-out CSV, 15 training images)",
+      "outcome": "migrate",
+      "status": "verified",
+      "next_action": "None"
+    },
+    {
+      "capability": "public_endpoints",
+      "source": "Express GET /api/image-proxy allowlisting cdn.jooraccess.com, www.luisaspagnoli.it, luisaspagnoli.it",
+      "outcome": "migrate",
+      "status": "verified",
+      "next_action": "None"
+    },
+    {
+      "capability": "schema",
+      "source": "No database detected; client-side localStorage workspace and bundled static files",
+      "outcome": "not_applicable",
+      "status": "verified",
+      "next_action": "None"
+    },
+    {
+      "capability": "records",
+      "source": "Bundled static CSV/XLSX files in public/static and public/assets",
+      "outcome": "migrate",
+      "status": "verified",
+      "next_action": "None"
+    },
+    {
+      "capability": "auth_identities",
+      "source": "No authentication in source repository",
+      "outcome": "not_applicable",
+      "status": "verified",
+      "next_action": "None"
+    },
+    {
+      "capability": "authorization",
+      "source": "No roles or access control in source repository",
+      "outcome": "not_applicable",
+      "status": "verified",
+      "next_action": "None"
+    },
+    {
+      "capability": "uploaded_file_bytes",
+      "source": "No persistent server file storage in source repository",
+      "outcome": "not_applicable",
+      "status": "verified",
+      "next_action": "None"
+    },
+    {
+      "capability": "external_providers",
+      "source": "Remote catalog images on cdn.jooraccess.com and luisaspagnoli.it (unused @google/genai omitted)",
+      "outcome": "preserve",
+      "status": "verified",
+      "next_action": "None"
+    },
+    {
+      "capability": "callbacks",
+      "source": "None",
+      "outcome": "not_applicable",
+      "status": "verified",
+      "next_action": "None"
+    },
+    {
+      "capability": "webhooks",
+      "source": "None",
+      "outcome": "not_applicable",
+      "status": "verified",
+      "next_action": "None"
+    },
+    {
+      "capability": "schedules",
+      "source": "None",
+      "outcome": "not_applicable",
+      "status": "verified",
+      "next_action": "None"
+    },
+    {
+      "capability": "secrets",
+      "source": "No runtime secrets used in application code",
+      "outcome": "not_applicable",
+      "status": "verified",
+      "next_action": "None"
+    },
+    {
+      "capability": "cutover",
+      "source": "Standalone app with no external webhooks or callbacks",
+      "outcome": "not_applicable",
+      "status": "verified",
+      "next_action": "None"
+    },
+    {
+      "capability": "verification",
+      "source": "Build, typecheck, live preview rendering, default data load, and /api/image-proxy",
+      "outcome": "verify",
+      "status": "verified",
+      "next_action": "None"
+    }
+  ]
+}
