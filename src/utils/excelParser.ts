@@ -770,6 +770,7 @@ export async function parseSellOutFile(file: File): Promise<SellOutRow[]> {
 export async function loadAttachedCsvSellOut(): Promise<SellOutRow[]> {
   let text = '';
   for (const url of [
+    '/static/sales_ls_fw26_2026-11-24.csv',
     '/assets/aistudio/export_ordinato__4__bd27e902.csv',
     '/assets/aistudio/export_ordinato__3__4d3ed907.csv',
     '/assets/aistudio/modelli_formato_piatto_a63845c4.csv',
