@@ -21,7 +21,7 @@ import {
   parsePhotoCatalogFile,
 } from '../utils/excelParser';
 
-const WORKSPACE_STORAGE_KEY = 'smykova-uploaded-workspace-2026-11-24';
+const WORKSPACE_STORAGE_KEY = 'smykova-uploaded-workspace-2026-11-30';
 const RESET_FLAG_KEY = 'smykova-reset-empty';
 
 const DEFAULT_FILTERS: FilterState = {
@@ -310,7 +310,7 @@ export default function App() {
                 onClick={() => void loadDefaultDataset()}
                 className="inline-flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50/80 px-4 py-2 text-xs font-medium text-amber-950 hover:bg-amber-100 transition cursor-pointer"
               >
-                <span>Загрузить проверенные данные бутика «Невский» (570 ед.)</span>
+                <span>Загрузить проверенные данные бутика «Невский» (596 ед.)</span>
               </button>
             </div>
           </section>

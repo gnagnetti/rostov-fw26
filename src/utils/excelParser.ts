@@ -215,7 +215,7 @@ export async function parseOrdersFile(file: File): Promise<{ orders: OrderLine[]
 
     const sheet = wb.Sheets[sheetName];
     if (!sheet) continue;
-    const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1 });
+    const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '' });
     if (rows.length < 5) continue;
 
     for (let r = 0; r < Math.min(rows.length, 16); r++) {
@@ -401,13 +401,13 @@ export async function readFileToRawRows(file: File): Promise<string[][]> {
   const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
   const firstSheetName = wb.SheetNames[0];
   const sheet = firstSheetName ? wb.Sheets[firstSheetName] : undefined;
-  return sheet ? XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1 }) : [];
+  return sheet ? XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1, defval: '' }) : [];
 }
 
 function mapRawPhotoCatalogRows(rawRows: unknown[][]): PhotoCatalogEntry[] {
   if (!rawRows || rawRows.length === 0) return [];
   const rows = rawRows
-    .map((r) => (Array.isArray(r) ? r.map(cleanStr) : []))
+    .map((r) => (Array.isArray(r) ? Array.from(r, (c) => cleanStr(c)) : []))
     .filter((r) => r.some((c) => c.length > 0));
   if (rows.length === 0) return [];
 
@@ -509,9 +509,58 @@ export function parseSellOutRows(rawRows: unknown[][]): SellOutRow[] {
   const result: SellOutRow[] = [];
   if (!rawRows || rawRows.length === 0) return result;
   const rows = rawRows
-    .map((r) => (Array.isArray(r) ? r.map(cleanStr) : []))
+    .map((r) => (Array.isArray(r) ? Array.from(r, (c) => cleanStr(c)) : []))
     .filter((r) => r.some((c) => c.length > 0));
   if (rows.length === 0) return result;
+
+  // Detect grouped 1C Boutique Excel report (Col A: Артикул, Col B: "Номенклатура, Характеристика" -> "Name, Size, Color", Col D: Количество)
+  const is1cGroupedReport = rows.slice(0, 15).some((r) => {
+    const c0 = (r[0] ?? '').toLowerCase();
+    const c1 = (r[1] ?? '').toLowerCase();
+    return (
+      (c0.includes('артикул') && (c1.includes('номенклатура') || c1.includes('характеристика'))) ||
+      (c0.includes('номенклатура.марка') && r.some((cell) => (cell ?? '').toLowerCase().includes('количество')))
+    );
+  });
+  if (is1cGroupedReport) {
+    for (const row of rows) {
+      const style = cleanStr(row[0]);
+      const desc = cleanStr(row[1]);
+      const rawQty = cleanStr(row[3]);
+      if (!style || !desc || !desc.includes(',') || !rawQty) continue;
+      const lowStyle = style.toLowerCase();
+      const lowDesc = desc.toLowerCase();
+      if (
+        lowStyle === 'артикул' ||
+        lowStyle === 'итого' ||
+        lowStyle === 'итог' ||
+        lowStyle === 'nan' ||
+        lowDesc.includes('номенклатура') ||
+        lowDesc.includes('характеристика')
+      ) {
+        continue;
+      }
+      const qtySold = parseCleanNumber(rawQty, 0);
+      if (qtySold <= 0) continue;
+      const parts = desc.split(',').map((p) => cleanStr(p));
+      const silhouette = parts[0] || undefined;
+      const size = normalizeSize(parts[1] || 'U');
+      const colour = parts[2] || '';
+      const styleClean = cleanUpper(style);
+      if (styleClean.length >= 2) {
+        result.push({
+          style,
+          colour,
+          size: size || 'U',
+          qtySold,
+          styleClean,
+          colorPrefix: getColorPrefix(colour),
+          ...(silhouette !== undefined ? { silhouette } : {}),
+        });
+      }
+    }
+    if (result.length > 0) return result;
+  }
 
   let headerIdx = -1;
   let styleCol = -1;
@@ -770,6 +819,7 @@ export async function parseSellOutFile(file: File): Promise<SellOutRow[]> {
 export async function loadAttachedCsvSellOut(): Promise<SellOutRow[]> {
   let text = '';
   for (const url of [
+    '/static/sales_ls_fw26_2026-11-30.csv',
     '/static/sales_ls_fw26_2026-11-24.csv',
     '/assets/aistudio/export_ordinato__4__bd27e902.csv',
     '/assets/aistudio/export_ordinato__3__4d3ed907.csv',
@@ -1098,30 +1148,27 @@ export function mergeOrderAndSellOut(
 
 export function parse1cExcelRows(rows: unknown[][]): ConvertedRow[] {
   const result: ConvertedRow[] = [];
-  for (let r = 10; r < rows.length; r++) {
+  for (let r = 0; r < rows.length; r++) {
     const row = rows[r];
     if (!row) continue;
     const style = row[0] !== undefined && row[0] !== null ? String(row[0]).trim() : '';
-    if (!style || style === 'Итого' || style.toLowerCase() === 'nan' || style.toLowerCase() === 'undefined') continue;
+    const lowStyle = style.toLowerCase();
+    if (!style || lowStyle === 'артикул' || lowStyle === 'итого' || lowStyle === 'итог' || lowStyle === 'nan' || lowStyle === 'undefined') continue;
 
     const desc = row[1] !== undefined && row[1] !== null ? String(row[1]).trim() : '';
+    const lowDesc = desc.toLowerCase();
     const rawUnits = row[3];
-    if (desc === 'nan' || !desc.includes(',') || desc.toLowerCase() === 'nan' || desc.toLowerCase() === 'undefined') continue;
+    if (!desc || !desc.includes(',') || lowDesc === 'nan' || lowDesc === 'undefined' || lowDesc.includes('номенклатура') || lowDesc.includes('характеристика')) continue;
+
+    const unitsNum = parseCleanNumber(rawUnits, 0);
+    if (unitsNum <= 0) continue;
 
     const parts = desc.split(',').map((p) => p.trim());
     const name = parts[0] || '';
     const size = parts[1] || '';
     const color = parts[2] || '';
 
-    let units: number | string = rawUnits == null ? 1 : String(rawUnits);
-    if (typeof rawUnits === 'number') {
-      units = rawUnits;
-    } else if (typeof rawUnits === 'string') {
-      const parsed = parseFloat(rawUnits.replace(',', '.'));
-      units = isNaN(parsed) ? rawUnits : parsed;
-    }
-
-    result.push({ Style: style, Name: name, Color: color, Size: size, Units: units });
+    result.push({ Style: style, Name: name, Color: color, Size: size, Units: unitsNum });
   }
   return result;
 }

@@ -7,7 +7,7 @@ export const INITIAL_BOUTIQUE_INFO: BoutiqueInfo = {
   representative: 'LUCA GNAGNETTI',
   email: 'igor.smykov@luisaspagnoli.it',
   customerId: '39646',
-  reportDate: '24/11/2026',
+  reportDate: '30/11/2026',
   orderSeason: 'FW 2026',
   clientLines: [
     'Ip Smykov Igor Viktorovich',
